@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:observers_listenablebuilder/1_color_app/services/color_service.dart';
 
 void main() {
   runApp(
@@ -38,18 +39,17 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body:
-          _currentIndex == 0
-              ? ColorTapsScreen(
-                redTapCount: redTapCount,
-                blueTapCount: blueTapCount,
-                onRedTap: _incrementRedTapCount,
-                onBlueTap: _incrementBlueTapCount,
-              )
-              : StatisticsScreen(
-                redTapCount: redTapCount,
-                blueTapCount: blueTapCount,
-              ),
+      body: _currentIndex == 0
+          ? ColorTapsScreen(
+              redTapCount: redTapCount,
+              blueTapCount: blueTapCount,
+              onRedTap: _incrementRedTapCount,
+              onBlueTap: _incrementBlueTapCount,
+            )
+          : StatisticsScreen(
+              redTapCount: redTapCount,
+              blueTapCount: blueTapCount,
+            ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
@@ -89,15 +89,30 @@ class ColorTapsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Color Taps')),
-      body: Column(
-        children: [
-          ColorTap(type: CardType.red, tapCount: redTapCount, onTap: onRedTap),
-          ColorTap(
-            type: CardType.blue,
-            tapCount: blueTapCount,
-            onTap: onBlueTap,
-          ),
-        ],
+      // body: Column(
+      //   children: [
+      //     ColorTap(type: CardType.red, tapCount: redTapCount, onTap: onRedTap),
+      //     ColorTap(
+      //       type: CardType.blue,
+      //       tapCount: blueTapCount,
+      //       onTap: onBlueTap,
+      //     ),
+      //   ],
+      // ),
+      body: ListenableBuilder(
+        listenable: colorService,
+        builder: (context, child) {
+          return Column(
+            children: [
+              for (var color in CardType.values)
+                ColorTap(
+                  type: color,
+                  tapCount: colorService.getCounter(color),
+                  onTap: () => colorService.increment(color),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -116,6 +131,8 @@ class ColorTap extends StatelessWidget {
   });
 
   Color get backgroundColor => type == CardType.red ? Colors.red : Colors.blue;
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -158,8 +175,11 @@ class StatisticsScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Red Taps: $redTapCount', style: TextStyle(fontSize: 24)),
-            Text('Blue Taps: $blueTapCount', style: TextStyle(fontSize: 24)),
+            for (var color in CardType.values)
+              Text(
+                'Number of ${color} = ${colorService.getCounter(color)}',
+                style: TextStyle(fontSize: 20),
+              ),
           ],
         ),
       ),
